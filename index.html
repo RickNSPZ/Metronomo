@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Metronomo">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <style>
 /* Layout: una colonna centrata, quadrante BPM in alto, battiti al centro, comando avvio in basso */
 :root{
@@ -46,8 +46,9 @@ button,select,input{font:inherit;color:inherit}
 .theme:active{background:var(--line)}
 .theme svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dial{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px 16px 16px;display:flex;flex-direction:column;gap:14px}
-.bpm-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.step{width:56px;height:56px;border-radius:14px;border:1px solid var(--line);background:transparent;font:600 20px var(--font-body);cursor:pointer}
+.bpm-row{display:flex;flex-direction:column;gap:12px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.step{height:52px;min-width:0;border-radius:14px;border:1px solid var(--line);background:transparent;font:600 20px var(--font-body);cursor:pointer}
 .step:active{background:var(--line)}
 .bpm-center{flex:1;text-align:center;min-width:0}
 .bpm-center input{width:100%;background:transparent;border:0;text-align:center;font:700 96px/1 var(--font-display);color:var(--ink);padding:0;-moz-appearance:textfield;appearance:textfield}
@@ -93,7 +94,11 @@ button,select,input{font:inherit;color:inherit}
 .play:active{filter:brightness(.92)}
 .play svg{width:26px;height:26px;fill:currentColor}
 .hint{text-align:center;font-size:12px;color:var(--muted);margin:0}
-@media (max-width:380px){.bpm-center input{font-size:80px}.step{width:46px;height:46px}.seg button{font-size:18px}}
+@media (max-width:420px){
+  .seg button{font-size:18px}
+  .beat,.beats.dense .beat{padding:10px 5px}
+  .beat select,.beats.dense select{background-image:none;padding:0 2px;text-align:center;text-align-last:center;font-size:13px}
+}
 </style>
 
 <div class="top">
@@ -104,15 +109,17 @@ button,select,input{font:inherit;color:inherit}
 
 <section class="dial" aria-label="Tempo">
   <div class="bpm-row">
-    <button class="step" id="m10" aria-label="Meno 10 BPM">−10</button>
-    <button class="step" id="m1" aria-label="Meno 1 BPM">−1</button>
     <div class="bpm-center">
       <input id="bpm" type="number" inputmode="numeric" min="1" max="400" value="100" aria-label="Battiti al minuto">
       <label for="bpm">BPM</label>
       <div class="unit" id="unit">ogni clic = 1/4</div>
     </div>
-    <button class="step" id="p1" aria-label="Più 1 BPM">+1</button>
-    <button class="step" id="p10" aria-label="Più 10 BPM">+10</button>
+    <div class="steps">
+      <button class="step" id="m10" aria-label="Meno 10 BPM">−10</button>
+      <button class="step" id="m1" aria-label="Meno 1 BPM">−1</button>
+      <button class="step" id="p1" aria-label="Più 1 BPM">+1</button>
+      <button class="step" id="p10" aria-label="Più 10 BPM">+10</button>
+    </div>
   </div>
   <div>
     <input class="slider" id="slider" type="range" min="1" max="400" value="100" aria-label="Cursore BPM">
@@ -164,7 +171,7 @@ button,select,input{font:inherit;color:inherit}
 (function(){
   var SOUNDS=[
     {id:"click",n:"Clic"},{id:"legno",n:"Legno"},{id:"legnoalto",n:"Legno 2"},
-    {id:"campana",n:"Campana"},{id:"hihat",n:"Hi-hat"},{id:"basso",n:"Cassa"},
+    {id:"campana",n:"Ding"},{id:"hihat",n:"Hi-hat"},{id:"basso",n:"Cassa"},
     {id:"bip",n:"Bip"},{id:"muto",n:"Muto"}
   ];
   var PRESETS=[[2,4],[3,4],[4,4],[5,4],[6,8]];
@@ -187,6 +194,15 @@ button,select,input{font:inherit;color:inherit}
   var bpmIn=$("bpm"),slider=$("slider"),beatsEl=$("beats"),playBtn=$("play");
   var ctx=null,noiseBuf=null,running=false,timer=null,nextTime=0,beatIdx=0,queue=[],raf=0;
   var customOpen=false;
+  var SILENT="data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  var keepAlive=null;
+  function unlockIOS(){
+    try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+    try{
+      if(!keepAlive){keepAlive=new Audio(SILENT);keepAlive.loop=true;keepAlive.setAttribute("playsinline","")}
+      var p=keepAlive.play();if(p&&p.catch)p.catch(function(){});
+    }catch(e){}
+  }
 
   function save(){try{localStorage.setItem("metronomo",JSON.stringify(S))}catch(e){}}
   function clamp(v){v=Math.round(Number(v));if(!isFinite(v))v=S.bpm;return Math.max(1,Math.min(400,v))}
@@ -235,6 +251,7 @@ button,select,input{font:inherit;color:inherit}
       ctx=new AC({latencyHint:"interactive"});
       noiseBuf=ctx.createBuffer(1,ctx.sampleRate*0.5,ctx.sampleRate);
       var d=noiseBuf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+      var z=ctx.createBufferSource();z.buffer=ctx.createBuffer(1,1,22050);z.connect(ctx.destination);z.start(0);
     }
     if(ctx.state!=="running")ctx.resume();
     return ctx;
@@ -289,12 +306,13 @@ button,select,input{font:inherit;color:inherit}
     for(var k=0;k<els.length;k++)els[k].classList.toggle("on",k===i);
   }
   function start(){
-    ensureCtx();running=true;beatIdx=0;queue=[];nextTime=ctx.currentTime+0.06;
+    unlockIOS();ensureCtx();running=true;beatIdx=0;queue=[];nextTime=ctx.currentTime+0.06;
     schedule();timer=setInterval(schedule,25);raf=requestAnimationFrame(draw);
     setPlayUi();
   }
   function stop(){
     running=false;clearInterval(timer);cancelAnimationFrame(raf);queue=[];light(-1);setPlayUi();
+    try{if(keepAlive)keepAlive.pause()}catch(e){}
   }
   function toggle(){running?stop():start()}
   function setPlayUi(){
@@ -320,7 +338,8 @@ button,select,input{font:inherit;color:inherit}
         var el=d.querySelector("select");el.value=S.snd[idx];
         el.addEventListener("change",function(){
           S.snd[idx]=el.value;save();
-          ensureCtx();play(el.value,ctx.currentTime+0.02);
+          unlockIOS();ensureCtx();play(el.value,ctx.currentTime+0.02);
+          setTimeout(function(){if(!running&&keepAlive)try{keepAlive.pause()}catch(e){}},900);
         });
       })(i);
     }
