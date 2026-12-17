@@ -170,9 +170,21 @@ button,select,input{font:inherit;color:inherit}
 <script>
 (function(){
   var SOUNDS=[
-    {id:"click",n:"Clic"},{id:"legno",n:"Legno"},{id:"legnoalto",n:"Legno 2"},
-    {id:"campana",n:"Ding"},{id:"hihat",n:"Hi-hat"},{id:"basso",n:"Cassa"},
-    {id:"bip",n:"Bip"},{id:"muto",n:"Muto"}
+    {g:"Clic",id:"click",n:"Clic"},{g:"Clic",id:"clic2",n:"Clic 2"},{g:"Clic",id:"stick",n:"Stick"},
+    {g:"Clic",id:"digi",n:"Digit."},{g:"Clic",id:"tictac",n:"Tic-tac"},{g:"Clic",id:"pop",n:"Pop"},
+    {g:"Legni",id:"legno",n:"Legno"},{g:"Legni",id:"legnoalto",n:"Legno 2"},
+    {g:"Legni",id:"blocco",n:"Blocco"},{g:"Legni",id:"claves",n:"Claves"},
+    {g:"Metalli",id:"campana",n:"Ding"},{g:"Metalli",id:"cowbell",n:"Cowbell"},
+    {g:"Metalli",id:"triangolo",n:"Triang."},{g:"Metalli",id:"hihat",n:"Hi-hat"},
+    {g:"Tastiere",id:"marimba",n:"Marimba"},{g:"Tastiere",id:"xilo",n:"Xilo"},
+    {g:"Percussioni",id:"basso",n:"Cassa"},{g:"Percussioni",id:"k808",n:"808"},
+    {g:"Percussioni",id:"snare",n:"Snare"},{g:"Percussioni",id:"rim",n:"Rim"},
+    {g:"Percussioni",id:"tom",n:"Tom"},{g:"Percussioni",id:"bongo",n:"Bongo"},
+    {g:"Percussioni",id:"conga",n:"Conga"},{g:"Percussioni",id:"mani",n:"Mani"},
+    {g:"Percussioni",id:"shaker",n:"Shaker"},
+    {g:"Toni",id:"bip",n:"Bip"},{g:"Toni",id:"bip2",n:"Bip 2"},{g:"Toni",id:"bip3",n:"Bip 3"},
+    {g:"Toni",id:"laser",n:"Laser"},
+    {g:"Altro",id:"muto",n:"Muto"}
   ];
   var PRESETS=[[2,4],[3,4],[4,4],[5,4],[6,8]];
   var S={bpm:100,num:4,den:4,snd:[],theme:null};
@@ -256,9 +268,10 @@ button,select,input{font:inherit;color:inherit}
     if(ctx.state!=="running")ctx.resume();
     return ctx;
   }
-  function env(g,t,peak,dur){
+  function env(g,t,peak,dur,att){
+    att=att||0.002;
     g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(peak,t+0.002);
+    g.gain.exponentialRampToValueAtTime(peak,t+att);
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   }
   function tone(t,type,f0,f1,peak,dur){
@@ -272,6 +285,11 @@ button,select,input{font:inherit;color:inherit}
     s.buffer=noiseBuf;f.type="highpass";f.frequency.value=hp;
     env(g,t,peak,dur);s.connect(f).connect(g).connect(ctx.destination);s.start(t);s.stop(t+dur+0.02);
   }
+  function noiseBP(t,freq,q,peak,dur,att){
+    var s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+    s.buffer=noiseBuf;f.type="bandpass";f.frequency.value=freq;f.Q.value=q;
+    env(g,t,peak,dur,att);s.connect(f).connect(g).connect(ctx.destination);s.start(t);s.stop(t+dur+0.02);
+  }
   function play(id,t){
     switch(id){
       case"click":tone(t,"square",1800,1200,0.35,0.03);break;
@@ -281,6 +299,28 @@ button,select,input{font:inherit;color:inherit}
       case"hihat":noise(t,7000,0.45,0.06);break;
       case"basso":tone(t,"sine",150,45,1.0,0.18);break;
       case"bip":tone(t,"sine",880,null,0.6,0.09);break;
+      case"clic2":tone(t,"sine",2800,1500,0.55,0.018);break;
+      case"stick":noiseBP(t,5000,2,0.9,0.025);tone(t,"triangle",1800,1200,0.3,0.015);break;
+      case"digi":tone(t,"square",1000,null,0.22,0.04);break;
+      case"tictac":tone(t,"sine",1500,1000,0.55,0.03);noiseBP(t,3500,3,0.45,0.02);break;
+      case"pop":tone(t,"sine",300,900,0.8,0.09);break;
+      case"blocco":tone(t,"sine",1050,900,0.9,0.1);tone(t,"triangle",2100,1800,0.2,0.04);break;
+      case"claves":tone(t,"sine",2400,2300,0.9,0.14);noiseBP(t,4000,1,0.15,0.012);break;
+      case"cowbell":tone(t,"square",800,null,0.2,0.28);tone(t,"square",540,null,0.2,0.28);break;
+      case"triangolo":tone(t,"sine",3520,null,0.35,0.9);tone(t,"sine",5280,null,0.2,0.7);tone(t,"sine",7040,null,0.12,0.5);break;
+      case"marimba":tone(t,"sine",523,null,0.85,0.35);tone(t,"sine",2092,null,0.2,0.12);break;
+      case"xilo":tone(t,"sine",1568,null,0.7,0.3);tone(t,"sine",4186,null,0.25,0.12);break;
+      case"k808":tone(t,"sine",120,38,1.0,0.4);break;
+      case"snare":noiseBP(t,2500,0.7,0.8,0.16);tone(t,"triangle",220,120,0.6,0.1);break;
+      case"rim":tone(t,"sine",1700,1400,0.4,0.03);tone(t,"square",500,null,0.2,0.03);noiseBP(t,3000,1,0.5,0.03);break;
+      case"tom":tone(t,"sine",180,70,1.0,0.25);break;
+      case"bongo":tone(t,"sine",400,300,0.9,0.13);noiseBP(t,2000,1,0.25,0.02);break;
+      case"conga":tone(t,"sine",280,200,0.95,0.2);noiseBP(t,1500,1,0.2,0.02);break;
+      case"mani":noiseBP(t,1200,1.2,0.7,0.03);noiseBP(t+0.011,1200,1.2,0.7,0.03);noiseBP(t+0.022,1200,1.2,0.7,0.03);noiseBP(t+0.033,1200,1,0.5,0.14);break;
+      case"shaker":noiseBP(t,7000,0.8,0.4,0.08,0.025);break;
+      case"bip2":tone(t,"sine",1760,null,0.45,0.07);break;
+      case"bip3":tone(t,"square",440,null,0.22,0.1);break;
+      case"laser":tone(t,"sawtooth",2200,200,0.3,0.13);break;
       default:break;
     }
   }
@@ -329,9 +369,12 @@ button,select,input{font:inherit;color:inherit}
     beatsEl.classList.toggle("dense",S.num>4);
     for(var i=0;i<S.num;i++){
       var d=document.createElement("div");d.className="beat"+(i===0?" first":"");
-      var sel='<select id="snd'+i+'" aria-label="Suono del battito '+(i+1)+'">';
-      SOUNDS.forEach(function(s){sel+='<option value="'+s.id+'">'+s.n+'</option>'});
-      sel+="</select>";
+      var sel='<select id="snd'+i+'" aria-label="Suono del battito '+(i+1)+'">',cur=null;
+      SOUNDS.forEach(function(s){
+        if(s.g!==cur){if(cur!==null)sel+="</optgroup>";sel+='<optgroup label="'+s.g+'">';cur=s.g}
+        sel+='<option value="'+s.id+'">'+s.n+'</option>';
+      });
+      sel+="</optgroup></select>";
       d.innerHTML='<div class="num">'+(i+1)+'</div><div class="led"></div><span class="cap">Suono</span>'+sel;
       beatsEl.appendChild(d);
       (function(idx){
