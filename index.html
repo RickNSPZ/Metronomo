@@ -93,6 +93,17 @@ button,select,input{font:inherit;color:inherit}
 .play{margin-top:auto;height:76px;border-radius:20px;border:0;background:var(--accent);color:var(--accent-ink);font:700 28px var(--font-display);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px}
 .play:active{filter:brightness(.92)}
 .play svg{width:26px;height:26px;fill:currentColor}
+.settings{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0 16px}
+.settings summary{min-height:52px;display:flex;align-items:center;font-weight:600;cursor:pointer;list-style:none}
+.settings summary::-webkit-details-marker{display:none}
+.settings summary::after{content:"+";margin-left:auto;color:var(--muted);font-size:22px}
+.settings[open] summary::after{content:"−"}
+.srow{display:flex;align-items:center;gap:12px;padding:8px 0}
+.srow.col{flex-direction:column;align-items:stretch;gap:4px}
+.srow input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);flex:none}
+.srow input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:32px}
+.srow label{font-size:15px}
+.settings .note{font-size:12px;line-height:1.45;color:var(--muted);margin:4px 0 14px}
 .hint{text-align:center;font-size:12px;color:var(--muted);margin:0}
 @media (max-width:420px){
   .seg button{font-size:18px}
@@ -165,6 +176,18 @@ button,select,input{font:inherit;color:inherit}
 <button class="play" id="play" aria-label="Avvia">
   <svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4.5v15l13-7.5z"/></svg><span id="playTxt">Avvia</span>
 </button>
+<details class="settings">
+  <summary>Impostazioni audio</summary>
+  <div class="srow">
+    <input type="checkbox" id="awake" checked>
+    <label for="awake">Tieni lo schermo acceso mentre suona</label>
+  </div>
+  <div class="srow col">
+    <label for="vis">Sincronia luci e suono: <output id="visv">0 ms</output></label>
+    <input type="range" id="vis" min="0" max="500" step="10" value="0">
+  </div>
+  <p class="note">Con le cuffie Bluetooth il suono arriva in ritardo, e nessuna app può eliminarlo: dipende dalle cuffie. Questo cursore ritarda solo le luci, così coincidono con quello che senti.</p>
+</details>
 <p class="hint">Barra spaziatrice per avviare e fermare. Il BPM conta i battiti del denominatore: in 6/8 ogni clic è un ottavo.</p>
 
 <script>
@@ -187,7 +210,7 @@ button,select,input{font:inherit;color:inherit}
     {g:"Altro",id:"muto",n:"Muto"}
   ];
   var PRESETS=[[2,4],[3,4],[4,4],[5,4],[6,8]];
-  var S={bpm:100,num:4,den:4,snd:[],theme:null};
+  var S={bpm:100,num:4,den:4,snd:[],theme:null,awake:true,vis:0};
   for(var q=0;q<12;q++)S.snd.push(q===0?"legnoalto":"legno");
   function validSound(id){return SOUNDS.some(function(s){return s.id===id})}
   try{
@@ -199,6 +222,8 @@ button,select,input{font:inherit;color:inherit}
       if([1,2,4,8].indexOf(sv.den)>-1)S.den=sv.den;
       if(Array.isArray(sv.snd))for(var i=0;i<12;i++)if(validSound(sv.snd[i]))S.snd[i]=sv.snd[i];
       if(sv.theme==="dark"||sv.theme==="light")S.theme=sv.theme;
+      if(typeof sv.awake==="boolean")S.awake=sv.awake;
+      if(sv.vis>=0&&sv.vis<=500)S.vis=Math.round(sv.vis);
     }
   }catch(e){}
 
@@ -206,6 +231,8 @@ button,select,input{font:inherit;color:inherit}
   var bpmIn=$("bpm"),slider=$("slider"),beatsEl=$("beats"),playBtn=$("play");
   var ctx=null,noiseBuf=null,running=false,timer=null,nextTime=0,beatIdx=0,queue=[],raf=0;
   var customOpen=false;
+  var MAXLOOP=20;                       // durata massima (s) di una misura da ripetere in loop
+  var mode="sched",segs=[],rbTimer=null,rbToken=0,lastHit=-2,wl=null,ac=null;
   var SILENT="data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
   var keepAlive=null;
   function unlockIOS(){
@@ -254,6 +281,7 @@ button,select,input{font:inherit;color:inherit}
     S.bpm=clamp(v);slider.value=S.bpm;
     if(!fromInput)bpmIn.value=S.bpm;
     $("tempoName").textContent=tempoName(S.bpm);save();
+    if(running){requestRebuild();mediaUi()}
   }
 
   /* ---------- Audio ---------- */
@@ -264,6 +292,7 @@ button,select,input{font:inherit;color:inherit}
       noiseBuf=ctx.createBuffer(1,ctx.sampleRate*0.5,ctx.sampleRate);
       var d=noiseBuf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
       var z=ctx.createBufferSource();z.buffer=ctx.createBuffer(1,1,22050);z.connect(ctx.destination);z.start(0);
+      ac=ctx;
     }
     if(ctx.state!=="running")ctx.resume();
     return ctx;
@@ -275,20 +304,20 @@ button,select,input{font:inherit;color:inherit}
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   }
   function tone(t,type,f0,f1,peak,dur){
-    var o=ctx.createOscillator(),g=ctx.createGain();
+    var o=ac.createOscillator(),g=ac.createGain();
     o.type=type;o.frequency.setValueAtTime(f0,t);
     if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
-    env(g,t,peak,dur);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+0.02);
+    env(g,t,peak,dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+0.02);
   }
   function noise(t,hp,peak,dur){
-    var s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+    var s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
     s.buffer=noiseBuf;f.type="highpass";f.frequency.value=hp;
-    env(g,t,peak,dur);s.connect(f).connect(g).connect(ctx.destination);s.start(t);s.stop(t+dur+0.02);
+    env(g,t,peak,dur);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+dur+0.02);
   }
   function noiseBP(t,freq,q,peak,dur,att){
-    var s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+    var s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
     s.buffer=noiseBuf;f.type="bandpass";f.frequency.value=freq;f.Q.value=q;
-    env(g,t,peak,dur,att);s.connect(f).connect(g).connect(ctx.destination);s.start(t);s.stop(t+dur+0.02);
+    env(g,t,peak,dur,att);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+dur+0.02);
   }
   function play(id,t){
     switch(id){
@@ -325,7 +354,11 @@ button,select,input{font:inherit;color:inherit}
     }
   }
 
-  /* ---------- Scheduler ---------- */
+  /* ---------- Motore audio ---------- */
+  /* Modo "loop": una misura intera viene preparata come audio e ripetuta dal sistema audio,
+     senza timer JavaScript. Così continua a suonare anche con lo schermo spento.
+     Modo "sched" (misure molto lunghe): programmazione a breve anticipo con timer. */
+  function barDuration(){return S.num*60/S.bpm}
   function schedule(){
     while(nextTime<ctx.currentTime+0.12){
       play(S.snd[beatIdx],nextTime);
@@ -334,25 +367,123 @@ button,select,input{font:inherit;color:inherit}
       beatIdx=(beatIdx+1)%S.num;
     }
   }
+  function renderBar(){
+    var bpm=S.bpm,num=S.num,snd=S.snd.slice(),sr=ctx.sampleRate;
+    var beat=60/bpm,len=Math.round(num*beat*sr),pad=Math.round(sr*1.2);
+    var OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    var oc=new OAC(1,len+pad,sr);
+    ac=oc;
+    try{for(var i=0;i<num;i++)play(snd[i],i*beat)}finally{ac=ctx}
+    return oc.startRendering().then(function(buf){
+      var d=buf.getChannelData(0),out=new Float32Array(len),k;
+      for(k=0;k<len;k++)out[k]=d[k];
+      for(k=len;k<d.length;k++)out[k%len]+=d[k];      // le code dei suoni si sommano all'inizio
+      var fb=ctx.createBuffer(1,len,sr);fb.copyToChannel(out,0);
+      return {buf:fb,bpm:bpm,num:num};
+    });
+  }
+  function makeLoop(r,at){
+    var src=ctx.createBufferSource();
+    src.buffer=r.buf;src.loop=true;src.loopStart=0;src.loopEnd=r.buf.duration;
+    src.playbackRate.value=r.buf.length/(r.num*60/r.bpm*ctx.sampleRate);   // durata esatta, senza deriva
+    src.connect(ctx.destination);src.start(at);
+    return src;
+  }
+  function startEngine(){
+    if(barDuration()<=MAXLOOP){
+      mode="loop";var tok=++rbToken;lastHit=-2;
+      renderBar().then(function(r){
+        if(tok!==rbToken||!running)return;
+        var t0=ctx.currentTime+0.05;
+        segs=[{t0:t0,bar:r.num*60/r.bpm,num:r.num,src:makeLoop(r,t0)}];
+      });
+    }else{
+      mode="sched";beatIdx=0;queue=[];nextTime=ctx.currentTime+0.06;
+      schedule();timer=setInterval(schedule,25);
+    }
+  }
+  function stopEngine(){
+    rbToken++;clearTimeout(rbTimer);clearInterval(timer);timer=null;
+    segs.forEach(function(g){try{g.src.stop()}catch(e){}});
+    segs=[];queue=[];
+  }
+  function requestRebuild(){
+    if(!running)return;
+    clearTimeout(rbTimer);rbTimer=setTimeout(doRebuild,150);
+  }
+  function doRebuild(){
+    if(!running)return;
+    var wantLoop=barDuration()<=MAXLOOP;
+    if(wantLoop!==(mode==="loop")){stopEngine();startEngine();return}
+    if(mode!=="loop")return;                       // lo scheduler legge già i valori aggiornati
+    var tok=++rbToken;
+    renderBar().then(function(r){
+      if(tok!==rbToken||!running||!segs.length)return;
+      var cur=segs[segs.length-1],now=ctx.currentTime;
+      var k=Math.max(0,Math.ceil((now+0.03-cur.t0)/cur.bar));
+      var nb=cur.t0+k*cur.bar;                     // il cambio avviene all'inizio della misura successiva
+      var src=makeLoop(r,nb);
+      try{cur.src.stop(nb)}catch(e){}
+      segs.push({t0:nb,bar:r.num*60/r.bpm,num:r.num,src:src});
+      while(segs.length>3)segs.shift();
+    });
+  }
+  function visDelay(){return (ctx.outputLatency||0)+(S.vis||0)/1000}
   function draw(){
     if(!running)return;
-    var now=ctx.currentTime,hit=-1;
-    while(queue.length&&queue[0].t<=now){hit=queue.shift().b}
-    if(hit>-1)light(hit);
+    var now=ctx.currentTime,vis=visDelay();
+    if(mode==="loop"){
+      var vt=now-vis,hit=-1;
+      for(var i=segs.length-1;i>=0;i--){
+        var g=segs[i];
+        if(g.t0<=vt){hit=Math.floor((vt-g.t0)/(g.bar/g.num))%g.num;break}
+      }
+      if(hit!==lastHit){lastHit=hit;light(hit)}
+    }else{
+      var h=-1;
+      while(queue.length&&queue[0].t+vis<=now){h=queue.shift().b}
+      if(h>-1)light(h);
+    }
     raf=requestAnimationFrame(draw);
   }
   function light(i){
     var els=beatsEl.children;
     for(var k=0;k<els.length;k++)els[k].classList.toggle("on",k===i);
   }
+
+  /* ---------- Schermo acceso e comandi di sistema ---------- */
+  function lockScreen(){
+    try{
+      if(S.awake&&running&&navigator.wakeLock&&!wl){
+        navigator.wakeLock.request("screen").then(function(l){
+          wl=l;l.addEventListener("release",function(){wl=null});
+        }).catch(function(){});
+      }
+    }catch(e){}
+  }
+  function unlockScreen(){try{if(wl){wl.release();wl=null}}catch(e){}}
+  function mediaUi(){
+    if(!("mediaSession" in navigator))return;
+    try{
+      navigator.mediaSession.metadata=new MediaMetadata({
+        title:"Metronomo",artist:S.bpm+" BPM · "+S.num+"/"+S.den,
+        artwork:[{src:"icon-512.png",sizes:"512x512",type:"image/png"}]
+      });
+      navigator.mediaSession.playbackState=running?"playing":"paused";
+      navigator.mediaSession.setActionHandler("play",function(){if(!running)start()});
+      navigator.mediaSession.setActionHandler("pause",function(){if(running)stop()});
+    }catch(e){}
+  }
+
   function start(){
-    unlockIOS();ensureCtx();running=true;beatIdx=0;queue=[];nextTime=ctx.currentTime+0.06;
-    schedule();timer=setInterval(schedule,25);raf=requestAnimationFrame(draw);
-    setPlayUi();
+    unlockIOS();ensureCtx();running=true;
+    startEngine();raf=requestAnimationFrame(draw);
+    lockScreen();mediaUi();setPlayUi();
   }
   function stop(){
-    running=false;clearInterval(timer);cancelAnimationFrame(raf);queue=[];light(-1);setPlayUi();
+    running=false;stopEngine();cancelAnimationFrame(raf);light(-1);setPlayUi();
     try{if(keepAlive)keepAlive.pause()}catch(e){}
+    unlockScreen();mediaUi();
   }
   function toggle(){running?stop():start()}
   function setPlayUi(){
@@ -380,7 +511,7 @@ button,select,input{font:inherit;color:inherit}
       (function(idx){
         var el=d.querySelector("select");el.value=S.snd[idx];
         el.addEventListener("change",function(){
-          S.snd[idx]=el.value;save();
+          S.snd[idx]=el.value;save();requestRebuild();
           unlockIOS();ensureCtx();play(el.value,ctx.currentTime+0.02);
           setTimeout(function(){if(!running&&keepAlive)try{keepAlive.pause()}catch(e){}},900);
         });
@@ -406,6 +537,7 @@ button,select,input{font:inherit;color:inherit}
     beatIdx=beatIdx%S.num;save();
     if(rebuild!==false)buildBeats();
     sigUi();
+    if(running){requestRebuild();mediaUi()}
   }
 
   /* ---------- Eventi ---------- */
@@ -447,7 +579,21 @@ button,select,input{font:inherit;color:inherit}
   document.addEventListener("keydown",function(e){
     if(e.code==="Space"&&e.target.tagName!=="INPUT"&&e.target.tagName!=="SELECT"&&e.target.tagName!=="BUTTON"){e.preventDefault();toggle()}
   });
-  document.addEventListener("visibilitychange",function(){if(!document.hidden&&running&&ctx&&ctx.state!=="running")ctx.resume()});
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden&&running){
+      if(ctx&&ctx.state!=="running")ctx.resume();
+      lockScreen();
+      try{if(keepAlive&&keepAlive.paused)keepAlive.play().catch(function(){})}catch(e){}
+    }
+  });
+  $("awake").addEventListener("change",function(){
+    S.awake=$("awake").checked;save();
+    S.awake?lockScreen():unlockScreen();
+  });
+  $("vis").addEventListener("input",function(){
+    S.vis=Number($("vis").value);$("visv").textContent=S.vis+" ms";save();
+  });
+  $("awake").checked=S.awake;$("vis").value=S.vis;$("visv").textContent=S.vis+" ms";
 
   customOpen=!isPreset();
   setBpm(S.bpm);buildBeats();sigUi();setPlayUi();
