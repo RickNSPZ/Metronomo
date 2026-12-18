@@ -27,6 +27,16 @@
 }
 :root[data-theme="light"]{--bg:#f1efea;--panel:#ffffff;--line:#d9d5cc;--ink:#1c1f24;--muted:#667080;--accent:#e2561a;--accent-ink:#ffffff;--beat:#0f8f78;color-scheme:light}
 [hidden]{display:none!important}
+html,body{overscroll-behavior:none}
+.settings .about{margin-top:0}
+.tips{margin:6px 4px 18px;text-align:center;font-size:12px;opacity:.55}
+.tips summary{cursor:pointer;list-style:none;display:inline-block;padding:4px 10px}
+.tips summary::-webkit-details-marker{display:none}
+.tips[open]{opacity:.85}
+.tips ul{list-style:none;margin:8px auto 0;padding:0;max-width:420px;text-align:left;line-height:1.45}
+.tips li{margin:0 0 8px}
+.tips b{font-weight:600}
+
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-body);display:flex;justify-content:center;overflow-x:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -106,6 +116,15 @@ button,select,input{font:inherit;color:inherit}
 .srow label{font-size:15px}
 .settings .note{font-size:12px;line-height:1.45;color:var(--muted);margin:4px 0 14px}
 .hint{text-align:center;font-size:12px;color:var(--muted);margin:0}
+@media (min-width:768px){
+  .app{max-width:680px;gap:22px}
+  .bpm-center input{font-size:128px}
+  .step{height:60px;font-size:22px}
+  .beat .num{font-size:46px}
+  .beats.dense .num{font-size:34px}
+  .beat select,.beats.dense select{height:50px;font-size:16px}
+  .play{height:84px;font-size:32px}
+}
 @media (max-width:420px){
   .seg button{font-size:18px}
   .beat,.beats.dense .beat{padding:10px 5px}
@@ -270,8 +289,18 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
     <input type="range" id="vis" min="0" max="500" step="10" value="0">
   </div>
   <p class="note">Con le cuffie Bluetooth il suono arriva in ritardo, e nessuna app può eliminarlo: dipende dalle cuffie. Questo cursore ritarda solo le luci, così coincidono con quello che senti.</p>
+  <p class="note about">Metronomo 1.0 · Non raccoglie né condivide alcun dato personale: tutto resta sul tuo dispositivo.</p>
 </details>
 <p class="hint">Barra spaziatrice per avviare e fermare. Il BPM conta i battiti del denominatore: in 6/8 ogni clic è un ottavo.</p>
+
+<details class="tips"><summary>Consigli e gesti</summary>
+<ul>
+<li><b>Tieni premuto il numero dei BPM</b>: apre l'allenatore di velocità, che aumenta il tempo a gradini.</li>
+<li><b>Tieni premuto Avvia</b>: apre le misure mute. Alcune battute restano in silenzio e poi ti dice quanto sei andato fuori tempo.</li>
+<li><b>Tocca due volte il titolo</b>: apre il pendolo d'epoca; trascina il peso per cambiare il tempo.</li>
+<li><b>Altro</b>: tempi personalizzati e poliritmi (per esempio 4 contro 3).</li>
+<li><b>Barra spaziatrice</b>: avvia e ferma.</li>
+</ul></details>
 
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -342,7 +371,14 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
   var PIV=520,S_MIN=110,S_MAX=392;      // geometria del pendolo: perno e posizioni estreme del peso
   var MAXLOOP=60,MAXTRAIN=10;           // secondi: ciclo massimo in loop, misura massima per l'allenatore
 
-  var S={bpm:100,num:4,den:4,snd:[],theme:null,awake:true,vis:0,vib:false,
+  /* App nativa (Capacitor): vibrazione e schermo acceso passano dai plugin del sistema */
+  var NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+  var UA=navigator.userAgent||"";
+  var IPAD=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+  var HAP=null,KAW=null;
+  if(NATIVE){try{HAP=Capacitor.registerPlugin("Haptics");KAW=Capacitor.registerPlugin("KeepAwake")}catch(e){}}
+  var CANVIB=NATIVE?(!!HAP&&!IPAD):!!navigator.vibrate;
+  var S={bpm:100,num:4,den:4,snd:[],theme:null,awake:!NATIVE,vis:0,vib:false,
     poly:{on:false,n:3,snd:"bip2"},
     gap:{on:false,play:2,mute:2,hide:true,fb:true},
     tr:{on:false,start:80,target:120,step:4,every:8}};
@@ -692,7 +728,12 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
     var ds=$("polyrow").children;
     for(var k=0;k<ds.length;k++)ds[k].classList.toggle("on",k===i);
   }
-  function vibe(b){try{navigator.vibrate(b===0?45:22)}catch(e){}}
+  function vibe(b){
+    try{
+      if(HAP)HAP.impact({style:b===0?"HEAVY":"LIGHT"});
+      else navigator.vibrate(b===0?45:22);
+    }catch(e){}
+  }
   function draw(){
     if(!running)return;
     var now=ctx.currentTime,vt=now-visDelay(),hit=-1,ph=-1,muted=false,p=null;
@@ -703,7 +744,7 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
         if(!(muted&&S.gap.hide)){hit=p.beat;ph=p.pidx}
         if(mode==="train"&&p.bpm!==liveBpm){syncLive(p.bpm);modesUi()}
       }
-      if(S.vib&&navigator.vibrate){
+      if(S.vib&&CANVIB){
         var pv=phaseAt(now),vb=(pv&&!pv.muted)?pv.beat:-1;
         if(vb!==lastVib){lastVib=vb;if(vb>-1)vibe(vb)}
       }
@@ -712,7 +753,7 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
       while(queue.length&&queue[0].t+vis<=now){
         lastQ=queue.shift();
         penRef={t:lastQ.t,k:penRef?penRef.k+1:0};
-        if(S.vib&&navigator.vibrate&&!lastQ.m)vibe(lastQ.b);
+        if(S.vib&&CANVIB&&!lastQ.m)vibe(lastQ.b);
       }
       while(pq.length&&pq[0].t+vis<=now)lastP=pq.shift();
       if(lastQ){muted=lastQ.m;if(!(muted&&S.gap.hide))hit=lastQ.b}
@@ -760,6 +801,7 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
 
   /* ---------- Schermo acceso e comandi di sistema ---------- */
   function lockScreen(){
+    if(KAW){if(S.awake&&running){try{KAW.keepAwake()}catch(e){}}return}
     try{
       if(S.awake&&running&&navigator.wakeLock&&!wl){
         navigator.wakeLock.request("screen").then(function(l){
@@ -768,7 +810,10 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
       }
     }catch(e){}
   }
-  function unlockScreen(){try{if(wl){wl.release();wl=null}}catch(e){}}
+  function unlockScreen(){
+    if(KAW){try{KAW.allowSleep()}catch(e){}return}
+    try{if(wl){wl.release();wl=null}}catch(e){}
+  }
   function mediaUi(){
     if(!("mediaSession" in navigator))return;
     try{
@@ -1220,11 +1265,13 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
   });
   $("vib").addEventListener("change",function(){
     S.vib=$("vib").checked;save();
-    if(S.vib&&navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
+    if(S.vib&&CANVIB)vibe(0)
   });
   $("awake").checked=S.awake;$("vis").value=S.vis;$("visv").textContent=S.vis+" ms";
-  if(!navigator.vibrate){$("vib").disabled=true;$("vib").checked=false;$("vibNote").textContent="Non disponibile su iPhone e iPad.";S.vib=false}
-  else{$("vib").checked=S.vib}
+  if(!CANVIB){
+    $("vib").disabled=true;$("vib").checked=false;S.vib=false;
+    $("vibNote").textContent=IPAD?"Gli iPad non hanno il motore di vibrazione.":(/iPhone/.test(UA)?"Disponibile solo nell'app per iPhone.":"Non disponibile su questo dispositivo.");
+  }else{$("vib").checked=S.vib}
 
   customOpen=!isPreset();
   setBpm(S.bpm);liveBpm=S.bpm;buildBeats();sigUi();polyUi();gapUi();setPlayUi();modesUi();
