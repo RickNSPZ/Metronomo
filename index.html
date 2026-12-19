@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<!--CAPACITOR-->
 <meta charset="utf-8">
 <title>Metronomo</title>
 <meta name="claude:search" content="Metronomo per musicisti. Si imposta il tempo da 1 a 400 BPM, il tempo in 2/4, 3/4, 4/4, 5/4, 6/8 oppure un tempo personalizzato fino a 12 battiti su 8, e il suono di ogni singolo battito. Tema scuro o chiaro, grandi pulsanti touch, tap tempo e indicatore visivo del battito. Chiamato anche metronome o click track.">
@@ -28,6 +29,8 @@
 :root[data-theme="light"]{--bg:#f1efea;--panel:#ffffff;--line:#d9d5cc;--ink:#1c1f24;--muted:#667080;--accent:#e2561a;--accent-ink:#ffffff;--beat:#0f8f78;color-scheme:light}
 [hidden]{display:none!important}
 html,body{overscroll-behavior:none}
+:root{--sb:env(safe-area-inset-bottom,0px)}
+.andr{--sb:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px),52px)}
 .settings .about{margin-top:0}
 .tips{margin:6px 4px 18px;text-align:center;font-size:12px;opacity:.55}
 .tips summary{cursor:pointer;list-style:none;display:inline-block;padding:4px 10px}
@@ -39,7 +42,7 @@ html,body{overscroll-behavior:none}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--font-body);display:flex;justify-content:center;overflow-x:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);display:flex;justify-content:center;align-items:flex-start;overflow-x:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -49,7 +52,7 @@ button,select,input{font:inherit;color:inherit}
 <body>
 <main class="app" id="app">
 <style>
-.app{width:100%;max-width:520px;min-height:100%;display:flex;flex-direction:column;gap:18px;padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) calc(18px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right))}
+.app{width:100%;max-width:520px;min-height:100%;display:flex;flex-direction:column;gap:18px;padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) calc(18px + var(--sb)) max(16px,env(safe-area-inset-right))}
 .top{display:flex;align-items:center;gap:12px}
 .top h1{margin:0;font:600 15px var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .top .tempo-name{margin-left:auto;font:500 15px var(--font-body);color:var(--accent)}
@@ -147,10 +150,10 @@ button,select,input{font:inherit;color:inherit}
 .trainer .dial .bpm-center input,.trainer .dial .slider{opacity:.9}
 button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
 .settings .inl{display:block;font-size:12px;color:var(--muted);margin-top:2px}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;width:min(92vw,460px);background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.4;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.toast{position:fixed;left:50%;bottom:calc(20px + var(--sb));transform:translateX(-50%);z-index:80;width:min(92vw,460px);background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.4;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .sheet{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center}
 .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55)}
-.sheetpanel{position:relative;width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow-y:auto;animation:sheetin .22s ease-out}
+.sheetpanel{position:relative;width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 16px calc(18px + var(--sb));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow-y:auto;animation:sheetin .22s ease-out}
 @keyframes sheetin{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .sheetpanel h2{margin:0;font:700 26px var(--font-display);letter-spacing:.04em}
 .sheetpanel .note{font-size:13px;line-height:1.5;color:var(--muted);margin:0}
@@ -164,7 +167,7 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
 #title{min-height:44px;display:flex;align-items:center;-webkit-touch-callout:none}
 .bpm-center,.bpm-center input{-webkit-touch-callout:none}
 /* pendolo d'epoca */
-.pen{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;gap:0;--pen-bg:#0b0a09;--pen-spot:#2d2318;--pen-ink:#efdfba;--pen-mute:#a8946a;--font-serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;background:radial-gradient(ellipse 85% 62% at 50% 40%,var(--pen-spot) 0%,var(--pen-bg) 78%);color:var(--pen-ink);padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overscroll-behavior:contain;animation:penin .35s ease-out}
+.pen{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;gap:0;--pen-bg:#0b0a09;--pen-spot:#2d2318;--pen-ink:#efdfba;--pen-mute:#a8946a;--font-serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;background:radial-gradient(ellipse 85% 62% at 50% 40%,var(--pen-spot) 0%,var(--pen-bg) 78%);color:var(--pen-ink);padding:max(14px,env(safe-area-inset-top)) 16px max(16px,var(--sb));overscroll-behavior:contain;animation:penin .35s ease-out}
 @keyframes penin{from{opacity:0}to{opacity:1}}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .pen{--pen-bg:#dcd2bd;--pen-spot:#faf4e4;--pen-ink:#3d2e17;--pen-mute:#7d6a45}}
 :root[data-theme="light"] .pen{--pen-bg:#dcd2bd;--pen-spot:#faf4e4;--pen-ink:#3d2e17;--pen-mute:#7d6a45}
@@ -372,12 +375,22 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
   var MAXLOOP=60,MAXTRAIN=10;           // secondi: ciclo massimo in loop, misura massima per l'allenatore
 
   /* App nativa (Capacitor): vibrazione e schermo acceso passano dai plugin del sistema */
-  var NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+  var CAP=window.Capacitor;
   var UA=navigator.userAgent||"";
+  var NATIVE=!!(CAP&&((CAP.isNativePlatform&&CAP.isNativePlatform())||CAP.isNative));
+  if(!NATIVE&&/; wv\)/.test(UA)&&location.hostname==="localhost")NATIVE=true;   /* WebView Android dell'app */
   var IPAD=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+  var ANDR=NATIVE&&/Android/.test(UA);
+  if(ANDR)document.documentElement.classList.add("andr");
+  function plug(n){
+    if(!CAP)return null;
+    try{if(CAP.registerPlugin)return CAP.registerPlugin(n)}catch(e){}
+    try{return (CAP.Plugins&&CAP.Plugins[n])||null}catch(e){}
+    return null;
+  }
   var HAP=null,KAW=null;
-  if(NATIVE){try{HAP=Capacitor.registerPlugin("Haptics");KAW=Capacitor.registerPlugin("KeepAwake")}catch(e){}}
-  var CANVIB=NATIVE?(!!HAP&&!IPAD):!!navigator.vibrate;
+  if(NATIVE){HAP=plug("Haptics");KAW=plug("KeepAwake")}
+  var CANVIB=IPAD?false:(!!HAP||!!navigator.vibrate);
   var S={bpm:100,num:4,den:4,snd:[],theme:null,awake:!NATIVE,vis:0,vib:false,
     poly:{on:false,n:3,snd:"bip2"},
     gap:{on:false,play:2,mute:2,hide:true,fb:true},
@@ -730,7 +743,10 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
   }
   function vibe(b){
     try{
-      if(HAP)HAP.impact({style:b===0?"HEAVY":"LIGHT"});
+      if(HAP){
+        var r=HAP.vibrate?HAP.vibrate({duration:b===0?55:30}):HAP.impact({style:b===0?"HEAVY":"LIGHT"});
+        if(r&&r.catch)r.catch(function(){try{HAP.impact({style:b===0?"HEAVY":"LIGHT"})}catch(e){}});
+      }
       else navigator.vibrate(b===0?45:22);
     }catch(e){}
   }
@@ -1271,7 +1287,10 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
   if(!CANVIB){
     $("vib").disabled=true;$("vib").checked=false;S.vib=false;
     $("vibNote").textContent=IPAD?"Gli iPad non hanno il motore di vibrazione.":(/iPhone/.test(UA)?"Disponibile solo nell'app per iPhone.":"Non disponibile su questo dispositivo.");
-  }else{$("vib").checked=S.vib}
+  }else{
+    $("vib").checked=S.vib;
+    if(ANDR)$("vibNote").textContent="Su Android funziona solo con il feedback al tocco attivo nelle impostazioni del telefono.";
+  }
 
   customOpen=!isPreset();
   setBpm(S.bpm);liveBpm=S.bpm;buildBeats();sigUi();polyUi();gapUi();setPlayUi();modesUi();
