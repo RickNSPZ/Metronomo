@@ -106,6 +106,8 @@ button,select,input{font:inherit;color:inherit}
 .beats.dense select{height:40px;font-size:13px;padding:0 16px 0 6px;background-position:right 5px center}
 .play{margin-top:auto;height:76px;border-radius:20px;border:0;background:var(--accent);color:var(--accent-ink);font:700 28px var(--font-display);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px}
 .play:active{filter:brightness(.92)}
+.play{position:sticky;bottom:calc(var(--sb) + 8px);z-index:20;box-shadow:0 0 0 8px var(--bg),0 -18px 16px 8px var(--bg)}
+@media (max-height:760px){.play{height:68px;font-size:26px}}
 .play svg{width:26px;height:26px;fill:currentColor}
 .settings{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0 16px}
 .settings summary{min-height:52px;display:flex;align-items:center;font-weight:600;cursor:pointer;list-style:none}
